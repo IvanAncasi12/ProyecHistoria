@@ -1,9 +1,92 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PricingCard from "../Card/PricingCard";
+import api from "../../plugins/axios";
 
 const Pricing1 = ({ CoulmnClass }) => {
 
     const [isActive, setIsActive] = useState('monthly');
+    const [links, setLinks] = useState([]);
+    const [carreraNombre, setCarreraNombre] = useState('HISTORIA');
+    const [colores, setColores] = useState({
+        primario: '#062da2',
+        secundario: '#9e5c00',
+        terciario: '#23393e'
+    });
+    
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const id = api.institucionId;
+                const [principalRes, recursosRes] = await Promise.allSettled([
+                    api.get(`/institucionesPrincipal/${id}`),
+                    api.get(`/institucion/${id}/recursos`)
+                ]);
+                if (principalRes.status === 'fulfilled') {
+                    const data = principalRes.value.data?.Descripcion;
+                    
+                    if (data?.institucion_nombre) {
+                        setCarreraNombre(data.institucion_nombre.toUpperCase());
+                    }
+    
+                    if (data?.colorinstitucion && Array.isArray(data.colorinstitucion) && data.colorinstitucion.length > 0) {
+                        const c = data.colorinstitucion[0];
+                        setColores({
+                            primario: c.color_primario || '#062da2',
+                            secundario: c.color_secundario || '#9e5c00',
+                            terciario: c.color_terciario || '#23393e'
+                        });
+                    }
+                }
+
+                if (recursosRes.status === 'fulfilled') {
+                    const data = recursosRes.value.data?.linksExternoInterno;
+                    
+                    if (Array.isArray(data) && data.length > 0) {
+                        // Filtrar solo enlaces activos
+                        const activos = data.filter(link => link.estado === 1 || link.estado === "1");
+                        setLinks(activos.length > 0 ? activos : data);
+                    } else {
+                        setLinks([
+                            { nombre: "M@E", url_link: "https://matriculacion.upea.bo/", imagen: "/assets/img/logo-maeupea.png", tipo: "MATRICULACION" },
+                            { nombre: "INSCRIPCIONES", url_link: "https://inscripcioneshistoria.upea.bo/", imagen: "/assets/img/logo-suyayupea.png", tipo: "INSCRIPCIONES" },
+                            { nombre: "Campus Virtual", url_link: "#", imagen: "/assets/img/logo-moodle2.png", tipo: "CAMPUS" }
+                        ]);
+                    }
+                }
+            } catch (error) {
+                console.warn('Usando enlaces fallback - Servicio no disponible:', error.message);
+                setLinks([
+                    { nombre: "M@E", url_link: "https://matriculacion.upea.bo/", imagen: "/assets/img/logo-maeupea.png", tipo: "MATRICULACION" },
+                    { nombre: "INSCRIPCIONES", url_link: "https://inscripcioneshistoria.upea.bo/", imagen: "/assets/img/logo-suyayupea.png", tipo: "INSCRIPCIONES" },
+                    { nombre: "Campus Virtual", url_link: "#", imagen: "/assets/img/logo-moodle2.png", tipo: "CAMPUS" }
+                ]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchData();
+    }, []);
+    const subTitleStyle = {
+        background: `linear-gradient(135deg, ${colores.primario}, ${colores.secundario})`,
+        color: '#fff'
+    };
+
+    const titleStyle = {
+        color: colores.primario
+    };
+
+    const cardBorderStyle = (index) => ({
+        borderColor: index === 1 ? colores.secundario : colores.primario
+    });
+
+    const btnStyle = (isSecondary) => ({
+        background: isSecondary ? colores.secundario : colores.primario,
+        color: '#fff',
+        borderColor: isSecondary ? colores.secundario : colores.primario
+    });
 
     return (
         <section className={CoulmnClass}>
@@ -18,10 +101,10 @@ const Pricing1 = ({ CoulmnClass }) => {
                     <div className="col-xl-4">
                         <div className="pricing-content">
                             <div className="section-title">
-                                <div className="sub-title bg-color-2 wow fadeInUp">
-                                    <span>CARRERA DE HISTORIA</span>
+                                <div className="sub-title bg-color-2 wow fadeInUp" style={subTitleStyle}>
+                                    <span>{carreraNombre}</span>
                                 </div>
-                                <h2 className="wow fadeInUp" data-wow-delay=".3s">
+                                <h2 className="wow fadeInUp" data-wow-delay=".3s" style={titleStyle}>
                                     ENLACES
                                 </h2>
                             </div>
@@ -29,21 +112,7 @@ const Pricing1 = ({ CoulmnClass }) => {
                                 <div className="arrow-shape">
                                     <img src="/assets/img/arrow.png" alt="img" />
                                 </div>
-                               {/*  <ul className="nav" role="tablist">
-                                    <li className={`nav-item wow fadeInUp ${isActive === 'monthly' ? 'active' : ''}`} onClick={() => setIsActive('monthly')} data-wow-delay=".3s" role="presentation">
-                                        <a href="#monthly" data-bs-toggle="tab" className="nav-link active" aria-selected="true" role="tab">
-                                            Monthly
-                                        </a>
-                                    </li>
-                                    <li className={`nav-item ${isActive === 'yearly' ? 'active' : ''}`} onClick={() => setIsActive('yearly')} data-wow-delay=".5s" role="presentation">
-                                        <a href="#yearly" data-bs-toggle="tab" className="nav-link" aria-selected="false" role="tab" tabIndex="-1">
-                                            Yearly
-                                        </a>
-                                    </li>
-                                </ul> */}
-                                {/* <div className="save-text">
-                                    Save 25%
-                                </div> */}
+
                             </div>
                         </div>
                     </div>
@@ -51,94 +120,49 @@ const Pricing1 = ({ CoulmnClass }) => {
                         <div className="tab-content">
                             <div className={`tab-pane ${isActive === 'monthly' ? 'active' : ''}`} id="monthly" role="tabpanel">
                                 <div className="row g-4">
-                                    <div className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay=".3s">
-                                        <div className="icon">
-                                            <img style={{ width: "280px" }} className="text-center" src="/assets/img/logo-maeupea.png" alt="img" />
-                                        </div>
-                                        <PricingCard
-                                            addclass="pricing-box-items"
-                                            title="M@E"
-                                            FeatureList={[
-                                                "Sistema de Matriculación de la Universidad Pública de El Alto",
-                                            ]}
-                                            btnurl="https://matriculacion.upea.bo/6e56c5c3766bda500b0c353c32bfa6d36fc48c6e"
-                                            btnname="M@E"
-                                        ></PricingCard>
-
-                                    </div>
-                                    <div className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay=".5s">
-                                        <div className="icon">
-                                            <img style={{ width: "280px", height: "110px" }} className="text-center" src="/assets/img/logo-suyayupea.png" alt="img" />
-                                        </div>
-                                        <PricingCard
-                                            addclass="pricing-box-items style-2"
-                                            title="INSCRIPCIONES"
-                                            FeatureList={[
-                                                "Sistema de Inscripciones de la carrera de Historia ",
-                                            ]}
-                                            btnurl="https://inscripcioneshistoria.upea.bo/"
-                                            btnname="INSCRIPCIONES"
-                                        ></PricingCard>
-                                    </div>
-                                    <div className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay=".3s">
-                                        <div style={{ height: "110px" }} className="icon">
-                                            <img style={{ width: "250px", height: "60px" }} className="text-center" src="/assets/img/logo-moodle2.png" alt="img" />
-                                        </div>
-                                        <PricingCard
-                                            addclass="pricing-box-items"
-                                            title="Campus Virtual"
-                                            FeatureList={[
-                                                "Sistema de Campus Virtual de la Universidad Pública de El Alto",
-                                            ]}
-                                            btnurl="#"
-                                            btnname="CAMPUS VIRTUAL"
-                                        ></PricingCard>
-                                    </div>
+                                    {loading ? (
+                                        // Estado de carga
+                                        Array(3).fill(0).map((_, i) => (
+                                            <div key={i} className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay={`${0.3 + i * 0.2}s`}>
+                                                <div className="pricing-box-items" style={{padding: "30px", textAlign: "center", minHeight: "300px"}}>
+                                                    <p>Cargando...</p>
+                                                </div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        links.slice(0, 3).map((link, index) => (
+                                            <div key={link.id_link || index} className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay={`${0.3 + index * 0.2}s`}>
+                                                <div className="icon">
+                                                    <img 
+                                                        style={{ 
+                                                            width: link.tipo === "INSCRIPCIONES" ? "280px" : link.tipo === "CAMPUS" ? "250px" : "280px",
+                                                            height: link.tipo === "INSCRIPCIONES" ? "110px" : "auto"
+                                                        }} 
+                                                        className="text-center" 
+                                                        src={link.imagen?.startsWith('http') ? link.imagen : api.getImageUrl(link.imagen)} 
+                                                        alt={link.nombre} 
+                                                    />
+                                                </div>
+                                                <PricingCard
+                                                    addclass={`pricing-box-items${index === 1 ? ' style-2' : ''}`}
+                                                    title={link.nombre?.toUpperCase()}
+                                                    FeatureList={[
+                                                        link.tipo ? `Sistema de ${link.tipo} de la Universidad Pública de El Alto` : "Enlace externo"
+                                                    ]}
+                                                    btnurl={link.url_link}
+                                                    btnname={link.nombre?.toUpperCase()}
+                                                    openInNewTab={true}
+                                                    customStyles={{
+                                                        border: `2px solid ${index === 1 ? colores.secundario : colores.primario}`,
+                                                        btnStyle: btnStyle(index === 1)
+                                                    }}
+                                                ></PricingCard>
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
                             </div>
-                            {/* <div id="yearly" className={`tab-pane ${isActive === 'yearly' ? 'active' : ''}`} role="tabpanel">
-                                <div className="row g-4">
-                                    <div className="col-xl-6 col-lg-6 col-md-6">
-                                        <PricingCard
-                                            addclass="pricing-box-items"
-                                            title="Premium Plans"
-                                            price="$299"
-                                            month="Month"
-                                            FeatureList={[
-                                                "100 GB SSD Storage",
-                                                "Weekly Backups",
-                                                "Unlimited Free SSL",
-                                                "24/7 system Monitoring",
-                                                "Free Domain ($9.99 value)",
-                                                "Dedicated IP Address",
-                                                "20+ Payment Methods",
-                                            ]}
-                                            btnurl="/pricing"
-                                            btnname="Get Started Now"
-                                        ></PricingCard>
-                                    </div>
-                                    <div className="col-xl-6 col-lg-6 col-md-6">
-                                        <PricingCard
-                                            addclass="pricing-box-items style-2"
-                                            title="Extended Plan"
-                                            price="$349"
-                                            month="Month"
-                                            FeatureList={[
-                                                "100 GB SSD Storage",
-                                                "Weekly Backups",
-                                                "Unlimited Free SSL",
-                                                "24/7 system Monitoring",
-                                                "Free Domain ($9.99 value)",
-                                                "Dedicated IP Address",
-                                                "20+ Payment Methods",
-                                            ]}
-                                            btnurl="/pricing"
-                                            btnname="Get Started Now"
-                                        ></PricingCard>
-                                    </div>
-                                </div>
-                            </div> */}
-
+                            
                         </div>
                     </div>
                 </div>

@@ -1,149 +1,185 @@
-import { useState } from "react";
+"use client";
+import React, { useEffect, useState } from 'react';
+import loadBackgroudImages from "../Common/loadBackgroudImages";
+import api from "../../plugins/axios";
 import PricingCard from "../Card/PricingCard";
+
+const hexToRgb = (hex) => {
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result 
+        ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}`
+        : '6, 45, 162';
+};
 
 const Pricng2 = () => {
 
-    const [isActive, setIsActive] = useState('monthly');
+    useEffect(() => {
+        loadBackgroudImages();
+    }, []);
+
+    const [enlaces, setEnlaces] = useState([]);
+    const [carreraNombre, setCarreraNombre] = useState('HISTORIA');
+    const [colores, setColores] = useState({
+        primario: '#062da2',
+        secundario: '#9e5c00',
+        terciario: '#23393e'
+    });
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const id = api.institucionId;
+                
+                const [principalRes, enlacesRes] = await Promise.allSettled([
+                    api.get(`/institucionesPrincipal/${id}`),
+                    api.get(`/institucion/${id}/recursos`)
+                ]);
+
+                if (principalRes.status === 'fulfilled') {
+                    const data = principalRes.value.data?.Descripcion;
+                    if (data?.institucion_nombre) {
+                        setCarreraNombre(data.institucion_nombre.toUpperCase());
+                    }
+                    if (data?.colorinstitucion?.[0]) {
+                        const c = data.colorinstitucion[0];
+                        setColores({
+                            primario: c.color_primario || '#062da2',
+                            secundario: c.color_secundario || '#9e5c00',
+                            terciario: c.color_terciario || '#23393e'
+                        });
+                    }
+                }
+
+                if (enlacesRes.status === 'fulfilled') {
+                    const data = enlacesRes.value.data;
+                    const linksDelServicio = data?.linksExternoInterno || [];
+                    
+                    if (Array.isArray(linksDelServicio) && linksDelServicio.length > 0) {
+                        const activos = linksDelServicio.filter(link => 
+                            link.estado === 1 || link.estado === "1"
+                        );
+                        
+                        const enlacesCombinados = [
+                            {
+                                id: 'mae-hardcoded',
+                                nombre: 'M@E',
+                                descripcion: 'Sistema de Matriculación Universitaria',
+                                url: 'https://matriculacion.upea.bo/6e56c5c3766bda500b0c353c32bfa6d36fc48c6e',
+                                imagen: '/assets/img/logo-maeupea.png',
+                                esHardcoded: true
+                            },
+                            ...activos.map(link => ({
+                                id: link.id_link,
+                                nombre: link.nombre,
+                                descripcion: link.tipo || 'Enlace externo',
+                                url: link.url_link,
+                                imagen: link.imagen?.startsWith('http') 
+                                    ? link.imagen 
+                                    : api.getImageUrl(link.imagen),
+                                esHardcoded: false
+                            }))
+                        ];
+                        
+                        setEnlaces(enlacesCombinados);
+                    } else {
+                        setEnlaces([{
+                            id: 'mae-hardcoded',
+                            nombre: 'M@E',
+                            descripcion: 'Sistema de Matriculación Universitaria',
+                            url: 'https://matriculacion.upea.bo/6e56c5c3766bda500b0c353c32bfa6d36fc48c6e',
+                            imagen: '/assets/img/logo-maeupea.png',
+                            esHardcoded: true
+                        }]);
+                    }
+                }
+            } catch (error) {
+                console.warn('Error:', error.message);
+                setEnlaces([{
+                    id: 'mae-hardcoded',
+                    nombre: 'M@E',
+                    descripcion: 'Sistema de Matriculación Universitaria',
+                    url: 'https://matriculacion.upea.bo/6e56c5c3766bda500b0c353c32bfa6d36fc48c6e',
+                    imagen: '/assets/img/logo-maeupea.png',
+                    esHardcoded: true
+                }]);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, []);
+
+    const subTitleStyle = {
+        background: `rgba(${hexToRgb(colores.secundario)}, 0.1)`,
+        color: colores.secundario
+    };
+
+    const titleStyle = { color: colores.primario };
+
+    const imageStyle = {
+        width: '100%',
+        maxWidth: '400px',
+        height: 'auto',
+        objectFit: 'contain',
+        display: 'block',
+        margin: '0 auto'
+    };
 
     return (
         <section className="pricing-section fix section-padding">
             <div className="container">
                 <div className="section-title-area">
                     <div className="section-title">
-                        <div className="sub-title bg-color-2 wow fadeInUp">
-                            <span>CARRERA DE HISTORIA</span>
+                        <div className="sub-title bg-color-2 wow fadeInUp" style={subTitleStyle}>
+                            <span>{carreraNombre}</span>
                         </div>
-                        <h2 className="wow fadeInUp" data-wow-delay=".3s">
+                        <h2 className="wow fadeInUp" data-wow-delay=".3s" style={titleStyle}>
                             Enlaces a los Sistemas
                         </h2>
-                    </div>
-                    <div className="pricing-content">
-                        <div className="pricing-tab-header">
-                            {/* <ul className="nav" role="tablist">
-                                <li className={`nav-item wow fadeInUp ${isActive === 'monthly' ? 'active' : ''}`} onClick={() => setIsActive('monthly')}  data-wow-delay=".3s" role="presentation">
-                                    <a href="#monthly" data-bs-toggle="tab" className="nav-link active" aria-selected="true" role="tab">
-                                    Monthly
-                                    </a>
-                                </li>
-                                <li className={`nav-item ${isActive === 'yearly' ? 'active' : ''}`} onClick={() => setIsActive('yearly')}  data-wow-delay=".5s" role="presentation">
-                                    <a href="#yearly" data-bs-toggle="tab" className="nav-link" aria-selected="false" role="tab" tabIndex="-1">
-                                    Yearly
-                                    </a>
-                                </li>
-                            </ul> */}
-                        </div>
+                        
                     </div>
                 </div>
+                
                 <div className="tab-content">
-                    <div className={`tab-pane ${isActive === 'monthly' ? 'active' : ''}`} id="monthly" role="tabpanel">
+                    <div className="tab-pane active" role="tabpanel">
                         <div className="row g-4">
-                            <div className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay=".3s">
-                                <div className="icon">
-                                    <img style={{ width: "400px" }} className="text-center" src="/assets/img/logo-maeupea.png" alt="img" />
+                            {loading ? (
+                                Array(3).fill(0).map((_, i) => (
+                                    <div key={i} className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay={`${0.3 + i * 0.2}s`}>
+                                        <div className="pricing-box-items" style={{padding: "30px", textAlign: "center", minHeight: "350px", border: `2px solid ${colores.primario}`}}>
+                                            <p style={{color: colores.primario}}>Cargando enlaces...</p>
+                                        </div>
+                                    </div>
+                                ))
+                            ) : enlaces.length > 0 ? (
+                                enlaces.map((enlace, index) => (
+                                    <div key={enlace.id || index} className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay={`${0.3 + index * 0.2}s`}>
+                                        <div className="icon">
+                                            <img 
+                                                style={imageStyle}
+                                                className="text-center" 
+                                                src={enlace.imagen} 
+                                                alt={enlace.nombre}
+                                                loading="lazy"
+                                            />
+                                        </div>
+                                        <PricingCard
+                                            addclass={`pricing-box-items ${index === 1 ? 'style-2' : ''}`}
+                                            title={enlace.nombre}
+                                            FeatureList={[enlace.descripcion]}
+                                            btnurl={enlace.url}
+                                            btnname={enlace.nombre.toUpperCase()}
+                                            btnTarget="_blank"
+                                            btnRel="noopener noreferrer"
+                                        />
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="col-12 text-center">
+                                    <p style={{color: colores.primario, fontSize: '18px'}}>Próximamente</p>
                                 </div>
-                                <PricingCard
-                                    addclass="pricing-box-items"
-                                    title="M@E"
-                                    FeatureList={[
-                                        "Sistema de Matriculación Universitaria",
-
-                                    ]}
-                                    btnurl="https://matriculacion.upea.bo/6e56c5c3766bda500b0c353c32bfa6d36fc48c6e"
-                                    btnname="M@E"
-                                ></PricingCard>
-                            </div>
-                            <div className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay=".5s">
-                                <div className="icon">
-                                    <img style={{ width: "400px", height: "110px" }} className="text-center" src="/assets/img/logo-suyayupea.png" alt="img" />
-                                </div>
-                                <PricingCard
-                                    addclass="pricing-box-items style-2"
-                                    title="INSCRIPCIONES"
-                                    FeatureList={[
-                                        "Sistema de Inscripciones de la carrera de Historia",
-
-                                    ]}
-                                    btnurl="https://inscripcioneshistoria.upea.bo/"
-                                    btnname="INCRIPCIONES"
-                                ></PricingCard>
-                            </div>
-                            <div className="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay=".7s">
-                                <div style={{ height: "100px" }} className="icon">
-                                    <img style={{ width: "380px", height: "60px" }} className="text-center" src="/assets/img/logo-moodle2.png" alt="img" />
-                                </div>
-                                <PricingCard
-                                    addclass="pricing-box-items"
-                                    title="CAMPUS VIRTUAL"
-                                    FeatureList={[
-                                        "Sistema de Campus Virtual de la Universidad Pública de El Alt",
-                                    ]}
-                                    btnurl="#"
-                                    btnname="Get Started Now"
-                                ></PricingCard>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="yearly" className={`tab-pane ${isActive === 'yearly' ? 'active' : ''}`} role="tabpanel">
-                        <div className="row g-4">
-                            <div className="col-xl-4 col-lg-6 col-md-6">
-                                <PricingCard
-                                    addclass="pricing-box-items"
-                                    title="Premium Plans"
-                                    price="$299"
-                                    month="Month"
-                                    FeatureList={[
-                                        "100 GB SSD Storage",
-                                        "Weekly Backups",
-                                        "Unlimited Free SSL",
-                                        "24/7 system Monitoring",
-                                        "Free Domain ($9.99 value)",
-                                        "Dedicated IP Address",
-                                        "20+ Payment Methods",
-                                    ]}
-                                    btnurl="/pricing"
-                                    btnname="Get Started Now"
-                                ></PricingCard>
-                            </div>
-                            <div className="col-xl-4 col-lg-6 col-md-6">
-                                <PricingCard
-                                    addclass="pricing-box-items style-2"
-                                    title="Extended Plan"
-                                    price="$149"
-                                    month="Month"
-                                    FeatureList={[
-                                        "100 GB SSD Storage",
-                                        "Weekly Backups",
-                                        "Unlimited Free SSL",
-                                        "24/7 system Monitoring",
-                                        "Free Domain ($9.99 value)",
-                                        "Dedicated IP Address",
-                                        "20+ Payment Methods",
-                                    ]}
-                                    btnurl="/pricing"
-                                    btnname="Get Started Now"
-                                ></PricingCard>
-                            </div>
-                            <div className="col-xl-4 col-lg-6 col-md-6">
-
-                                <PricingCard
-                                    addclass="pricing-box-items"
-                                    title="Premium Plans"
-                                    price="$299"
-                                    month="Month"
-                                    FeatureList={[
-                                        "100 GB SSD Storage",
-                                        "Weekly Backups",
-                                        "Unlimited Free SSL",
-                                        "24/7 system Monitoring",
-                                        "Free Domain ($9.99 value)",
-                                        "Dedicated IP Address",
-                                        "20+ Payment Methods",
-                                    ]}
-                                    btnurl="/pricing"
-                                    btnname="Get Started Now"
-                                ></PricingCard>
-
-                            </div>
+                            )}
                         </div>
                     </div>
                 </div>

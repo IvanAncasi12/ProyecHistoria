@@ -2,22 +2,45 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from "react-router-dom";
 import loadBackgroudImages from "../Common/loadBackgroudImages";
+import api from "../../plugins/axios";
 
 const Footer2 = () => {
 
     useEffect(() => {
         loadBackgroudImages();
     }, []);
+
     const [institucion, setInstitucion] = useState(null);
+    
+    const [colores, setColores] = useState({
+        primario: '#062da2',
+        secundario: '#9e5c00',
+        terciario: '#23393e'
+    });
+    
     const [loading, setLoading] = useState(true);
     useEffect(() => {
         const fetchInstitucion = async () => {
             try {
-                const response = await fetch("https://serviciopagina.upea.bo/api/InstitucionUPEA/40");
-                const data = await response.json();
-                setInstitucion(data.Descripcion);
+                const id = api.institucionId;
+                const res = await api.get(`/institucionesPrincipal/${id}`);
+                
+                const data = res.data?.Descripcion;
+                
+                if (data) {
+                    setInstitucion(data);
+                    
+                    if (data?.colorinstitucion && Array.isArray(data.colorinstitucion) && data.colorinstitucion.length > 0) {
+                        const c = data.colorinstitucion[0];
+                        setColores({
+                            primario: c.color_primario || '#062da2',
+                            secundario: c.color_secundario || '#9e5c00',
+                            terciario: c.color_terciario || '#23393e'
+                        });
+                    }
+                }
             } catch (error) {
-                console.error("Error al obtener datos:", error);
+                console.error("⚠️ Error cargando datos del servicio:", error.message);
             } finally {
                 setLoading(false);
             }
@@ -25,6 +48,30 @@ const Footer2 = () => {
 
         fetchInstitucion();
     }, []);
+
+    const footerBottomStyle = {
+        background: colores.primario
+    };
+
+    const linkHoverStyle = {
+        color: colores.secundario
+    };
+
+    const socialIconStyle = {
+        borderColor: colores.secundario,
+        color: '#fff'
+    };
+
+    const socialIconHoverStyle = {
+        background: colores.secundario,
+        borderColor: colores.secundario
+    };
+
+    const scrollUpStyle = {
+        background: colores.primario,
+        borderColor: '#fff'
+    };
+
     return (
         <div>
             <section className="cta-section section-padding pb-0">
@@ -34,14 +81,15 @@ const Footer2 = () => {
                 <div className="container">
                     <div className="cta-wrapper bg-cover" data-background="/assets/img/fondo3.jpg">
                         <div className="cta-img wow img-custom-anim-left" data-wow-duration="1.5s" data-wow-delay="0.3s">
-                            <img style={{ width: "200px" }} src="/assets/img/logo-historia.png" alt="img" />
+                            <img 
+                                style={{ width: "200px" }} 
+                                src={institucion?.institucion_logo ? api.getImageUrl(institucion.institucion_logo) : "/assets/img/logo-historia.png"} 
+                                alt={institucion?.institucion_nombre || "Logo"} 
+                            />
                         </div>
-                        <h2 className="wow fadeInUp" data-wow-delay=".3s">
-                            LEMA DE LA CARRERA
+                        <h2 className="wow fadeInUp" data-wow-delay=".3s" style={{color: '#fff'}}>
+                            {institucion?.institucion_lema || 'LEMA DE LA CARRERA'}
                         </h2>
-                        {/* <div className="main-button wow fadeInUp" data-wow-delay=".5s">
-                        <Link to="/contact"> <span className="theme-btn"> talk TO  A SPECIALIST </span><span className="arrow-btn"> <i className="bi bi-arrow-right"></i></span></Link>
-                    </div> */}
                     </div>
                 </div>
             </section>
@@ -54,21 +102,44 @@ const Footer2 = () => {
                                 <div className="single-footer-widget">
                                     <div className="widget-head">
                                         <a href="/">
-                                            <img style={{ width: "100px" }} src="/assets/img/logo-historia.png" alt="img" />
+                                            <img 
+                                                style={{ width: "100px" }} 
+                                                src={institucion?.institucion_logo ? api.getImageUrl(institucion.institucion_logo) : "/assets/img/logo-historia.png"} 
+                                                alt={institucion?.institucion_nombre || "Logo"} 
+                                            />
                                         </a>
                                     </div>
                                     <div className="widget-head">
-                                        <a href="/">
-                                            <img style={{ width: "100px" }} src="/assets/img/logo-utic.png" alt="img" />
+                                        <a href="https://utic.upea.bo/" target="_blank" rel="noopener noreferrer">
+                                            <img style={{ width: "100px" }} src="/assets/img/logo-utic.png" alt="UTIC" />
                                         </a>
                                     </div>
                                     <div className="footer-content">
-
                                         <div className="social-icon d-flex align-items-center">
-                                            <a href="#"><i className="bi bi-facebook"></i></a>
-                                            <a href="#"><i className="bi bi-twitter"></i></a>
-                                            <a href="#"><i className="bi bi-youtube"></i></a>
-                                            <a href="#"><i className="bi bi-linkedin"></i></a>
+                                            <a href={institucion?.institucion_facebook || '#'} target="_blank" rel="noopener noreferrer" style={socialIconStyle}
+                                                onMouseEnter={(e) => Object.assign(e.currentTarget.style, socialIconHoverStyle)}
+                                                onMouseLeave={(e) => Object.assign(e.currentTarget.style, socialIconStyle)}
+                                            >
+                                                <i className="bi bi-facebook"></i>
+                                            </a>
+                                            <a href={institucion?.institucion_twitter || '#'} target="_blank" rel="noopener noreferrer" style={socialIconStyle}
+                                                onMouseEnter={(e) => Object.assign(e.currentTarget.style, socialIconHoverStyle)}
+                                                onMouseLeave={(e) => Object.assign(e.currentTarget.style, socialIconStyle)}
+                                            >
+                                                <i className="bi bi-twitter"></i>
+                                            </a>
+                                            <a href={institucion?.institucion_youtube || '#'} target="_blank" rel="noopener noreferrer" style={socialIconStyle}
+                                                onMouseEnter={(e) => Object.assign(e.currentTarget.style, socialIconHoverStyle)}
+                                                onMouseLeave={(e) => Object.assign(e.currentTarget.style, socialIconStyle)}
+                                            >
+                                                <i className="bi bi-youtube"></i>
+                                            </a>
+                                            <a href={institucion?.institucion_linkedin || '#'} target="_blank" rel="noopener noreferrer" style={socialIconStyle}
+                                                onMouseEnter={(e) => Object.assign(e.currentTarget.style, socialIconHoverStyle)}
+                                                onMouseLeave={(e) => Object.assign(e.currentTarget.style, socialIconStyle)}
+                                            >
+                                                <i className="bi bi-linkedin"></i>
+                                            </a>
                                         </div>
                                     </div>
                                 </div>
@@ -76,41 +147,52 @@ const Footer2 = () => {
                             <div className="col-xl-3 col-lg-4 col-md-6 ps-lg-5 wow fadeInUp" data-wow-delay=".4s">
                                 <div className="single-footer-widget">
                                     <div className="widget-head">
-                                        <h3>Enlaces</h3>
+                                        <h3 style={{color: '#fff'}}>Enlaces</h3>
                                     </div>
                                     <ul className="list-area">
                                         <li>
-                                            <Link to="/about">
+                                            <Link to="https://matriculacion.upea.bo/" target="_blank" rel="noopener noreferrer" style={{color: 'rgba(255,255,255,0.8)'}}
+                                                onMouseEnter={(e) => e.currentTarget.style.color = colores.secundario}
+                                                onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.8)'}
+                                            >
                                                 <i className="bi bi-arrow-right"></i>
                                                 M@E
                                             </Link>
                                         </li>
                                         <li>
-                                            <Link to="/service">
+                                            <Link to="https://inscripcioneshistoria.upea.bo/" target="_blank" rel="noopener noreferrer" style={{color: 'rgba(255,255,255,0.8)'}}
+                                                onMouseEnter={(e) => e.currentTarget.style.color = colores.secundario}
+                                                onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.8)'}
+                                            >
                                                 <i className="bi bi-arrow-right"></i>
                                                 Inscripciones
                                             </Link>
                                         </li>
                                         <li>
-                                            <Link to="/blog">
+                                            <Link to="https://historia.upea.edu.bo/" style={{color: 'rgba(255,255,255,0.8)'}}
+                                                onMouseEnter={(e) => e.currentTarget.style.color = colores.secundario}
+                                                onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.8)'}
+                                            >
                                                 <i className="bi bi-arrow-right"></i>
                                                 Campus Virtual
                                             </Link>
                                         </li>
                                         <li>
-                                            <Link to="/faq">
+                                            <Link to="http://mibiblioteca.upea.bo/" style={{color: 'rgba(255,255,255,0.8)'}}
+                                                onMouseEnter={(e) => e.currentTarget.style.color = colores.secundario}
+                                                onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.8)'}
+                                            >
                                                 <i className="bi bi-arrow-right"></i>
                                                 Biblioteca
                                             </Link>
                                         </li>
-
                                     </ul>
                                 </div>
                             </div>
                             <div className="col-xl-3 col-lg-4 col-md-6 wow fadeInUp" data-wow-delay=".6s">
                                 <div className="single-footer-widget">
                                     <div className="widget-head">
-                                        <h3>Histórico</h3>
+                                        <h3 style={{color: '#fff'}}>Histórico</h3>
                                     </div>
                                     <div className="recent-post-area">
                                         <div className="recent-post-items">
@@ -119,13 +201,16 @@ const Footer2 = () => {
                                             </div>
                                             <div className="content">
                                                 <ul className="post-date">
-                                                    <li>
+                                                    <li style={{color: 'rgba(255,255,255,0.8)'}}>
                                                         <i className="fa-solid fa-calendar-days me-2"></i>
                                                         Aristóteles / Filósofo griego.
                                                     </li>
                                                 </ul>
                                                 <h6>
-                                                    <Link to="/blog/blog-details">
+                                                    <Link to="/blog/blog-details" style={{color: '#fff'}}
+                                                        onMouseEnter={(e) => e.currentTarget.style.color = colores.secundario}
+                                                        onMouseLeave={(e) => e.currentTarget.style.color = '#fff'}
+                                                    >
                                                         "La historia cuenta lo que sucedió; la poesía lo que debía suceder."
                                                     </Link>
                                                 </h6>
@@ -137,13 +222,16 @@ const Footer2 = () => {
                                             </div>
                                             <div className="content">
                                                 <ul className="post-date">
-                                                    <li>
+                                                    <li style={{color: 'rgba(255,255,255,0.8)'}}>
                                                         <i className="fa-solid fa-calendar-days me-2"></i>
                                                         Oscar Wilde
                                                     </li>
                                                 </ul>
                                                 <h6>
-                                                    <Link to="/blog/blog-details">
+                                                    <Link to="/blog/blog-details" style={{color: '#fff'}}
+                                                        onMouseEnter={(e) => e.currentTarget.style.color = colores.secundario}
+                                                        onMouseLeave={(e) => e.currentTarget.style.color = '#fff'}
+                                                    >
                                                         Cualquiera puede hacer historia; pero sólo un gran hombre puede escribirla.
                                                     </Link>
                                                 </h6>
@@ -154,40 +242,38 @@ const Footer2 = () => {
                             </div>
                             <div className="col-xl-3 col-lg-4 col-md-6 ps-xl-5 wow fadeInUp" data-wow-delay=".8s">
                                 {loading ? (
-                                    <p>Cargando información...</p>
+                                    <p style={{color: 'rgba(255,255,255,0.8)'}}>Cargando información...</p>
                                 ) : (
                                     institucion && (
                                         <div className="single-footer-widget">
                                             <div className="widget-head">
-                                                <h3>Contáctos</h3>
+                                                <h3 style={{color: '#fff'}}>Contáctos</h3>
                                             </div>
                                             <div className="footer-content">
                                                 <ul className="contact-info">
-                                                    <li>
-                                                        <i className="fa-regular fa-envelope"></i>
-                                                        <a href="#"><p dangerouslySetInnerHTML={{ __html: institucion.institucion_direccion }} /></a>
+                                                    <li style={{color: 'rgba(255,255,255,0.8)'}}>
+                                                        <i className="fa-regular fa-envelope" style={{color: colores.secundario}}></i>
+                                                        <span dangerouslySetInnerHTML={{ __html: institucion.institucion_direccion || 'Sin dirección registrada' }} />
                                                     </li>
-                                                    <li>
-                                                        <i className="fa-regular fa-envelope"></i>
-                                                        <a href="#"><p dangerouslySetInnerHTML={{ __html: institucion.institucion_correo1 }} /></a>
+                                                    <li style={{color: 'rgba(255,255,255,0.8)'}}>
+                                                        <i className="fa-regular fa-envelope" style={{color: colores.secundario}}></i>
+                                                        <a href={`mailto:${institucion.institucion_correo1}`} style={{color: '#fff'}}
+                                                            onMouseEnter={(e) => e.currentTarget.style.color = colores.secundario}
+                                                            onMouseLeave={(e) => e.currentTarget.style.color = '#fff'}
+                                                        >
+                                                            {institucion.institucion_correo1 || 'Sin correo registrado'}
+                                                        </a>
                                                     </li>
-                                                    <li>
-                                                        <i className="fa-solid fa-phone-volume"></i>
-                                                        <a href="#">{institucion.institucion_celular1}</a>
+                                                    <li style={{color: 'rgba(255,255,255,0.8)'}}>
+                                                        <i className="fa-solid fa-phone-volume" style={{color: colores.secundario}}></i>
+                                                        <a href={`tel:${institucion.institucion_celular1}`} style={{color: '#fff'}}
+                                                            onMouseEnter={(e) => e.currentTarget.style.color = colores.secundario}
+                                                            onMouseLeave={(e) => e.currentTarget.style.color = '#fff'}
+                                                        >
+                                                            {institucion.institucion_celular1 || 'Sin teléfono registrado'}
+                                                        </a>
                                                     </li>
                                                 </ul>
-                                                {/* <div className="footer-input">
-                                        <input type="email" id="email2" placeholder="Your email address" /> 
-                                        <button className="newsletter-btn" type="submit">
-                                        <i className="bi bi-arrow-right"></i>
-                                        </button>
-                                    </div>
-                                    <div className="form-check">
-                                        <input className="form-check-input" type="checkbox"  id="flexCheckChecked"  />
-                                        <label className="form-check-label" htmlFor="flexCheckChecked">
-                                            I agree to the <a href="#">Privacy Policy.</a>
-                                        </label>
-                                    </div> */}
                                             </div>
                                         </div>
                                     )
@@ -196,32 +282,55 @@ const Footer2 = () => {
                         </div>
                     </div>
                 </div>
-                <div className="footer-bottom">
+                <div className="footer-bottom" style={footerBottomStyle}>
                     <div className="container">
                         <div className="footer-wrapper d-flex align-items-center justify-content-between">
-                            <p className="wow fadeInLeft color-2" data-wow-delay=".3s">
-                                © Todos los derechos reservados / Universidad Pública de El Alto
+                            <p className="wow fadeInLeft color-2" data-wow-delay=".3s" style={{color: 'rgba(255,255,255,0.8)'}}>
+                                © {new Date().getFullYear()} Todos los derechos reservados / {institucion?.institucion_nombre || 'Universidad Pública de El Alto'}
                             </p>
-                            <ul className="footer-menu wow fadeInRight" data-wow-delay=".5s">
+                            <ul className="footer-menu wow fadeInUp" data-wow-delay=".4s">
                                 <li>
-                                    <a href="https://utic.upea.bo/" target='_blank'>
-                                        U-TIC
-                                    </a>
+                                    <p>Terminos y Condiciones</p>
                                 </li>
+                                <li style={{color: 'rgba(255,255,255,0.4)'}}>|</li>
                                 <li>
-                                    <a href="#" target='_blank'>
-                                        ETC
+                                   <p>Política de Privacidad</p>
+                                </li>
+                                <li style={{color: 'rgba(255,255,255,0.4)'}}>|</li>
+                                <li>
+                                    <a 
+                                        href="https://www.linkedin.com/in/ivan-ancasi-tumiri-a58764393?utm_source=share_via&utm_content=profile&utm_medium=member_android" 
+                                        target="_blank" 
+                                        rel="noopener noreferrer" 
+                                        style={{color: 'rgba(255,255,255,0.8)', textDecoration: 'none', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '5px'}}
+                                        onMouseEnter={(e) => e.currentTarget.style.color = '#0077b5'}
+                                        onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.8)'}
+                                    >
+                                        <i className="bi bi-linkedin"></i>
+                                        <span>Support by @IAT</span>
                                     </a>
                                 </li>
                             </ul>
+                            <div className="footer-logo-right wow fadeInRight" data-wow-delay=".5s">
+                                <img 
+                                    src="/assets/img/logoUtic.png"
+                                    alt="Logo" 
+                                    style={{
+                                        height: '100px',
+                                        width: 'auto',
+                                        objectFit: 'contain',
+                                        filter: 'brightness(0) invert(1)',
+                                        opacity: 0.9
+                                    }}
+                                />
+                            </div>
                         </div>
                     </div>
-                    <a href="#" id="scrollUp" className="scroll-icon">
+                    <a href="#" id="scrollUp" className="scroll-icon" style={scrollUpStyle}>
                         <i className="bi bi-arrow-up"></i>
                     </a>
-                </div>
+                 </div>
             </section>
-
         </div>
     );
 };

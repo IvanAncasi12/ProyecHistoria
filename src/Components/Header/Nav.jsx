@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 export default function Nav({ setMobileToggle }) {
   return (
     <ul className="cs_nav_list fw-medium">
-      <li className="menu-item-has-children">
+      <li>
         <Link to="/">Inicio</Link>
         <DropDown>
           {/* <ul>
@@ -75,11 +75,25 @@ export default function Nav({ setMobileToggle }) {
               </Link>
             </li>
             <li>
+              <Link to="/seminarios" onClick={() => setMobileToggle(false)}>
+                Seminarios
+              </Link>
+            </li>
+            <li>
               <Link to="/project" onClick={() => setMobileToggle(false)}>
                 Convocatorias
               </Link>
             </li>
-            
+            <li>
+              <Link to="/ofertAcademica" onClick={() => setMobileToggle(false)}>
+                Ofertas Académicas
+              </Link>
+            </li>
+            <li>
+              <Link to="/gacetas" onClick={() => setMobileToggle(false)}>
+                Gacetas
+              </Link>
+            </li>
             {/* <li>
               <Link to="/service/service-details" onClick={() => setMobileToggle(false)}>
                 Service Details
@@ -108,8 +122,29 @@ export default function Nav({ setMobileToggle }) {
           </ul>
         </DropDown>
       </li> */}
-
-      <li className="menu-item-has-children">
+        <li className="menu-item-has-children">
+        <Link to="#">Comunicados</Link>
+        <DropDown>
+          <ul>
+            <li>
+              <Link to="/avisos" onClick={() => setMobileToggle(false)}>
+                Avisos
+              </Link>
+            </li>
+            <li>
+              <Link to="/comunicados" onClick={() => setMobileToggle(false)}>
+                Comunicados
+              </Link>
+            </li>
+            <li>
+              <Link to="/servicios" onClick={() => setMobileToggle(false)}>
+                Servicios
+              </Link>
+            </li>
+          </ul>
+        </DropDown>
+      </li>
+      <li>
         <Link to="/blog" onClick={() => setMobileToggle(false)}>
           Eventos
         </Link>
@@ -136,7 +171,7 @@ export default function Nav({ setMobileToggle }) {
           </ul> */}
         </DropDown>
       </li>
-      <li className="menu-item-has-children">
+      <li>
         <Link to="/pricing" onClick={() => setMobileToggle(false)}>
           Enlaces
         </Link>
@@ -147,5 +182,6 @@ export default function Nav({ setMobileToggle }) {
         </Link>
       </li>
     </ul>
+   
   );
 }

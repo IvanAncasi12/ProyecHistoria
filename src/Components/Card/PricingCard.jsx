@@ -8,9 +8,7 @@ const PricingCard = ({ addclass, title, price, month, FeatureList, btnurl, btnna
                     <h4 className="text-center">{title}</h4>
 
                 </div>
-                {/* <div className="icon">
-                <img src="/assets/img/cloud.png" alt="img" />
-            </div> */}
+                
             </div>
 
             <ul className="price-list">
